@@ -62,7 +62,17 @@ export function AppProvider({ children }) {
       setExpenses(migrated)
       setLoading(false)
     })
-    db.getAllAnalyses().then(setAnalyses)
+    db.getAllAnalyses().then((list) => {
+      // One-time migration: rename legacy French keys (analyse/blague) to English.
+      const migrated = list.map((a) => {
+        if (a.analysis != null || a.joke != null) return a
+        const { analyse, blague, ...rest } = a
+        const updated = { ...rest, analysis: analyse || '', joke: blague || '' }
+        db.saveAnalysis(updated).catch(() => {})
+        return updated
+      })
+      setAnalyses(migrated)
+    })
   }, [])
 
   useEffect(() => {
